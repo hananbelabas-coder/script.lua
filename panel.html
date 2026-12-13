@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Graal Era Control Panel</title>
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --panel: #141923;
+      --panel-2: #1b2230;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --border: #263042;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .card h3 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      color: var(--accent);
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel-2);
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    .row:last-child {
+      margin-bottom: 0;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      margin-top: 6px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-top: 6px;
+    }
+
+    button {
+      background: var(--accent);
+      color: #061018;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    button.active {
+      background: var(--accent-2);
+      color: #05160b;
+    }
+
+    .log {
+      background: #090c10;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      height: 140px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 12px;
+      color: #cbd5e1;
+      direction: ltr;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <strong>Graal Era Panel</strong>
+      <div style="font-size:12px;color:var(--muted)">Ready for GitHub Pages / WebView APK</div>
+    </div>
+    <span id="connStatus" class="badge">DISCONNECTED</span>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>اتصال الجسر / Endpoint</h3>
+      <label style="font-size:12px;color:var(--muted)">Bridge URL (ws:// أو http://)</label>
+      <input id="bridgeUrl" type="text" value="ws://127.0.0.1:8765" />
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button id="connectBtn" onclick="toggleConnection()">اتصال</button>
+        <button class="secondary" onclick="sendPayload('ping', { ts: Date.now() })">اختبار</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>الاختفاء والحركة</h3>
+      <div class="row">
+        <span>وضع الاختفاء (Stealth / Invisibility)</span>
+        <button id="stealthBtn" onclick="toggleFeature('stealth', this)">OFF</button>
+      </div>
+      <div class="row">
+        <span>تجاوز الاصطدام (No-Clip)</span>
+        <button id="noclipBtn" onclick="toggleFeature('noclip', this)">OFF</button>
+      </div>
+      <div style="margin-top:10px;">
+        <div style="display:flex;justify-content:space-between;font-size:13px;">
+          <span>سرعة الحركة (Speed Multiplier)</span>
+          <strong id="speedVal">1.0x</strong>
+        </div>
+        <input id="speedSlider" type="range" min="1" max="5" step="0.1" value="1" oninput="updateSpeed(this.value)" />
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>أدوات إضافية وسجل الحالة</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <button class="secondary" onclick="sendPayload('auto_pickup', { enabled: true })">سحب تلقائي</button>
+        <button class="secondary" onclick="sendPayload('rapid_action', { enabled: true })">استجابة سريعة</button>
+        <button class="secondary" onclick="resetAll()">إعادة ضبط</button>
+      </div>
+      <div id="logBox" class="log"></div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      connected: false,
+      stealth: false,
+      noclip: false,
+      speed: 1.0
+    };
+    let socket = null;
+
+    function logMsg(msg) {
+      const box = document.getElementById("logBox");
+      const time = new Date().toLocaleTimeString();
+      box.innerHTML += `[${time}] ${msg}<br>`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendPayload(action, data = {}) {
+      const packet = JSON.stringify({ game: "graal_era", action, data });
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(packet);
+      }
+      logMsg(`OUT -> ${packet}`);
+    }
+
+    function toggleConnection() {
+      const url = document.getElementById("bridgeUrl").value.trim();
+      const badge = document.getElementById("connStatus");
+      const btn = document.getElementById("connectBtn");
+
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.close();
+        return;
+      }
+
+      try {
+        socket = new WebSocket(url);
+        socket.onopen = () => {
+          state.connected = true;
+          badge.textContent = "CONNECTED";
+          btn.textContent = "قطع";
+          logMsg(`Connected to ${url}`);
+        };
+        socket.onmessage = (ev) => logMsg(`IN  <- ${ev.data}`);
+        socket.onerror = () => logMsg(`Socket error on ${url}`);
+        socket.onclose = () => {
+          state.connected = false;
+          badge.textContent = "DISCONNECTED";
+          btn.textContent = "اتصال";
+          logMsg("Disconnected");
+        };
+      } catch (err) {
+        logMsg(`Invalid URL: ${err.message}`);
+      }
+    }
+
+    function toggleFeature(key, el) {
+      state[key] = !state[key];
+      el.textContent = state[key] ? "ON" : "OFF";
+      el.classList.toggle("active", state[key]);
+      sendPayload(`toggle_${key}`, { enabled: state[key] });
+    }
+
+    function updateSpeed(val) {
+      state.speed = parseFloat(val);
+      document.getElementById("speedVal").textContent = `${state.speed.toFixed(1)}x`;
+      sendPayload("set_speed", { multiplier: state.speed });
+    }
+
+    function resetAll() {
+      state.stealth = false;
+      state.noclip = false;
+      state.speed = 1.0;
+      document.getElementById("speedSlider").value = "1";
+      document.getElementById("speedVal").textContent = "1.0x";
+      ["stealthBtn", "noclipBtn"].forEach((id) => {
+        const b = document.getElementById(id);
+        b.textContent = "OFF";
+        b.classList.remove("active");
+      });
+      sendPayload("reset_state", {});
+    }
+  </script>
+</body>
+</html>
